@@ -1,0 +1,19 @@
+{
+  "name": "royal-ai-assistent",
+  "private": true,
+  "packageManager": "pnpm@9.0.0",
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "biome ci .",
+    "format": "biome format . --write",
+    "format:check": "biome format .",
+    "typecheck": "turbo run typecheck",
+    "db:generate": "pnpm --filter @royal-ai-assistent/api db:generate"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
+    "turbo": "^2.0.0"
+  }
+}
