@@ -31,6 +31,7 @@ import {
   buildSignedMediaReadPayload,
 } from "../media/media-read.service";
 import { createJobMessagesRouter } from "../messages/job-messages.router";
+import { createJobTasksRouter } from "../tasks/job-tasks.router";
 import { registerMediaSchema } from "../uploads/uploads.schemas";
 import { mediaReadUrlsQuerySchema } from "../uploads/uploads.schemas";
 import {
@@ -130,6 +131,7 @@ export function createJobsRouter(dependencies: JobsRouterDependencies = {}) {
 
   jobsRouter.use(authMiddleware);
   jobsRouter.use("/:id/messages", createJobMessagesRouter(dependencies));
+  jobsRouter.use("/:id/tasks", createJobTasksRouter(dependencies));
 
   jobsRouter.get(
     "/",

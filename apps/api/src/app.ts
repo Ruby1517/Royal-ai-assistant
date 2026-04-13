@@ -11,6 +11,7 @@ import { createEstimatesRouter } from "./modules/estimates/estimates.router";
 import { jobsRouter } from "./modules/jobs/jobs.router";
 import { mediaRouter } from "./modules/media/media.router";
 import { messagesRouter } from "./modules/messages/messages.router";
+import { tasksRouter } from "./modules/tasks/tasks.router";
 import { uploadsRouter } from "./modules/uploads/uploads.router";
 import { usersRouter } from "./modules/users/users.router";
 import { vehiclesRouter } from "./modules/vehicles/vehicles.router";
@@ -44,6 +45,7 @@ export function createApp() {
         vehicles: "/api/vehicles",
         media: "/api/media",
         messages: "/api/messages",
+        tasks: "/api/tasks",
         users: "/users",
         uploads: "/api/uploads",
         webhooks: "/api/webhooks",
@@ -59,6 +61,7 @@ export function createApp() {
   app.use("/api/estimates", createEstimatesRouter());
   app.use("/api/media", mediaRouter);
   app.use("/api/messages", messagesRouter);
+  app.use("/api/tasks", tasksRouter);
   app.use("/users", usersRouter);
   app.use("/api/uploads", uploadsRouter);
   app.use("/api/webhooks", webhooksRouter);

@@ -30,6 +30,7 @@ const envSchema = z.object({
   SENDGRID_API_KEY: z.string().default(""),
   SENDGRID_EMAIL_FROM: z.string().default(""),
   API_BASE_URL: z.string().url().default("http://localhost:4000"),
+  DAILY_MANAGER_SUMMARY_CRON: z.string().default("0 7 * * *"),
   OPENAI_API_KEY: z.string().default(""),
   OPENAI_MODEL: z.string().default("gpt-4.1-mini"),
   OPENAI_INTAKE_SUMMARY_MODEL: z.string().default("gpt-4.1-mini"),

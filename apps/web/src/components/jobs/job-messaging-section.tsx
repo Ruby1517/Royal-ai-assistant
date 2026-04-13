@@ -25,6 +25,8 @@ const smsPresets = {
   appointment_confirmation:
     "Your appointment is confirmed. Please reply if you need to reschedule.",
   parts_delay: "There is a parts delay on your repair. We will send an updated ETA shortly.",
+  delayed_job_attention:
+    "Your repair timeline needs an update. We are reviewing the next available ETA and will confirm it shortly.",
   ready_for_pickup: "Your vehicle is ready for pickup. Please contact us to confirm timing.",
   follow_up: "We wanted to follow up on your vehicle and make sure you have the latest update.",
 } as const;
@@ -34,6 +36,8 @@ const emailPresets = {
     "Your appointment has been confirmed. Please contact us if you need to reschedule.",
   parts_delay:
     "We are waiting on parts for your repair and will share a revised ETA as soon as possible.",
+  delayed_job_attention:
+    "Your repair timeline needs attention. We are reviewing the next available ETA and will send an update as soon as possible.",
   ready_for_pickup:
     "Your vehicle is ready for pickup. Please reply to confirm a convenient pickup time.",
   follow_up: "We wanted to share a quick update on your repair and next steps.",

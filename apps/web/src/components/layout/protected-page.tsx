@@ -16,6 +16,7 @@ type ProtectedPageProps = Readonly<{
 const COMMON_STAFF_LINKS = [
   { href: "/customers", label: "Customers" },
   { href: "/jobs", label: "Jobs" },
+  { href: "/tasks", label: "My Tasks" },
   { href: "/estimates", label: "Estimates" },
 ] as const;
 

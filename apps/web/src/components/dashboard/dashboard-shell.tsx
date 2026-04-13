@@ -8,17 +8,25 @@ import {
   type ManagerDashboardSummary,
   type MessagesSummary,
   type OverdueTasksResponse,
+  type StoredDailySummary,
   type WorkloadSummary,
   getDailySummary,
   getDelayedJobs,
   getEstimatesSummary,
   getJobsByStatusSummary,
+  getLatestStoredDailySummary,
   getManagerDashboardSummary,
   getMessagesSummary,
   getOverdueTasks,
   getWorkloadSummary,
+  triggerDailySummary,
 } from "@/lib/api/dashboard";
-import { type UseQueryResult, useQueries } from "@tanstack/react-query";
+import {
+  type UseQueryResult,
+  useMutation,
+  useQueries,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 const KPI_LABELS = [
   { key: "newLeads", label: "New leads" },
@@ -35,6 +43,7 @@ const KPI_LABELS = [
 type DashboardQueryResult<T> = UseQueryResult<T, Error>;
 
 export function DashboardShell() {
+  const queryClient = useQueryClient();
   const [
     summaryQuery,
     statusQuery,
@@ -44,6 +53,7 @@ export function DashboardShell() {
     messagesQuery,
     workloadQuery,
     dailySummaryQuery,
+    storedSummaryQuery,
   ] = useQueries({
     queries: [
       {
@@ -78,7 +88,20 @@ export function DashboardShell() {
         queryKey: ["manager-dashboard-daily-summary"],
         queryFn: () => getDailySummary(),
       },
+      {
+        queryKey: ["manager-dashboard-latest-stored-summary"],
+        queryFn: getLatestStoredDailySummary,
+      },
     ],
+  });
+
+  const triggerSummaryMutation = useMutation({
+    mutationFn: triggerDailySummary,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: ["manager-dashboard-latest-stored-summary"],
+      });
+    },
   });
 
   if (summaryQuery.isLoading) {
@@ -117,7 +140,13 @@ export function DashboardShell() {
 
       <section className="grid gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
         <DailySummaryCard query={dailySummaryQuery} />
-        <StatusDistributionCard query={statusQuery} />
+        <div className="space-y-6">
+          <StoredSummaryCard
+            query={storedSummaryQuery}
+            triggerSummaryMutation={triggerSummaryMutation}
+          />
+          <StatusDistributionCard query={statusQuery} />
+        </div>
       </section>
 
       <section className="grid gap-6 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
@@ -154,6 +183,67 @@ function KpiCard({
   );
 }
 
+function StoredSummaryCard({
+  query,
+  triggerSummaryMutation,
+}: {
+  query: DashboardQueryResult<{ summary: StoredDailySummary | null }>;
+  triggerSummaryMutation: {
+    isPending: boolean;
+    isSuccess: boolean;
+    mutateAsync: () => Promise<unknown>;
+  };
+}) {
+  return (
+    <Card
+      title="Latest scheduled summary"
+      subtitle="Stored once-daily operations snapshot for manager review."
+    >
+      <div className="flex justify-end">
+        <button
+          className="rounded-full bg-slate-950 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800 disabled:opacity-60"
+          disabled={triggerSummaryMutation.isPending}
+          onClick={() => {
+            void triggerSummaryMutation.mutateAsync();
+          }}
+          type="button"
+        >
+          {triggerSummaryMutation.isPending ? "Queueing..." : "Run summary now"}
+        </button>
+      </div>
+
+      {query.isLoading ? (
+        <p className="mt-4 text-sm text-slate-600">Loading latest stored summary...</p>
+      ) : query.isError || !query.data ? (
+        <p className="mt-4 text-sm text-rose-700">
+          {query.error instanceof Error ? query.error.message : "Stored summary unavailable."}
+        </p>
+      ) : query.data.summary ? (
+        <div className="mt-4 space-y-3">
+          <p className="text-sm text-slate-500">
+            Generated {formatDateTime(query.data.summary.generatedAt)}
+          </p>
+          <p className="text-lg font-semibold text-slate-950">{query.data.summary.headline}</p>
+          <SummaryTextList title="Highlights" items={query.data.summary.highlights} />
+          <SummaryTextList
+            title="Recommended actions"
+            items={query.data.summary.recommendedActions}
+          />
+          {triggerSummaryMutation.isSuccess ? (
+            <p className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+              Summary queued successfully.
+            </p>
+          ) : null}
+        </div>
+      ) : (
+        <p className="mt-4 text-sm text-slate-500">
+          No scheduled summary has been stored yet. Queue one now or wait for the daily run.
+        </p>
+      )}
+    </Card>
+  );
+}
+
 function DailySummaryCard({ query }: { query: DashboardQueryResult<DailySummary> }) {
   return (
     <section className="rounded-[2rem] border border-slate-200 bg-slate-950 p-6 text-slate-50 shadow-halo">
@@ -174,6 +264,19 @@ function DailySummaryCard({ query }: { query: DashboardQueryResult<DailySummary>
         </>
       )}
     </section>
+  );
+}
+
+function SummaryTextList({ title, items }: { title: string; items: string[] }) {
+  return (
+    <div>
+      <p className="text-xs uppercase tracking-[0.18em] text-slate-500">{title}</p>
+      <ul className="mt-2 space-y-2 text-sm text-slate-700">
+        {items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

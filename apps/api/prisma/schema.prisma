@@ -300,6 +300,7 @@ model Task {
   status           TaskStatus  @default(todo)
   priority         JobPriority @default(normal)
   dueDate          DateTime?   @map("due_date")
+  completedAt      DateTime?   @map("completed_at")
   createdById      String?     @map("created_by") @db.Uuid
   createdAt        DateTime    @default(now()) @map("created_at")
   updatedAt        DateTime    @updatedAt @map("updated_at")
@@ -307,10 +308,24 @@ model Task {
   assignedToUser   User?       @relation("AssignedTasks", fields: [assignedToUserId], references: [id])
   createdBy        User?       @relation("CreatedTasks", fields: [createdById], references: [id])
 
+  @@index([jobId])
   @@index([dueDate])
   @@index([status])
   @@index([assignedToUserId])
+  @@index([createdAt])
   @@map("tasks")
+}
+
+model DailyManagerSummary {
+  id                 String   @id @default(uuid()) @db.Uuid
+  headline           String   @db.VarChar(200)
+  highlights         Json     @db.JsonB
+  recommendedActions Json     @map("recommended_actions") @db.JsonB
+  generatedAt        DateTime @default(now()) @map("generated_at")
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  @@index([generatedAt])
+  @@map("daily_manager_summaries")
 }
 
 model Message {

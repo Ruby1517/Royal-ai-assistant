@@ -132,6 +132,17 @@ export type DashboardKpiSummary = {
   };
 };
 
+export type StoredDailyManagerSummary = {
+  id: string;
+  headline: string;
+  highlights: string[];
+  recommendedActions: string[];
+  generatedAt: string;
+  createdAt: string;
+};
+
+export const DAILY_MANAGER_SUMMARY_JOB_NAME = "generate_daily_manager_summary";
+
 export function getDashboardDates(options: DashboardRecentWindowOptions = {}) {
   const now = options.now ?? new Date();
   const startOfToday = new Date(now);
@@ -777,5 +788,62 @@ export function buildDailySummary(input: {
     recommendedActions: recommendedActions.length
       ? recommendedActions
       : ["Keep active jobs moving and monitor new leads for follow-up."],
+  };
+}
+
+export async function buildOperationalDailySummary(
+  prismaClient: Pick<PrismaClient, "job" | "task" | "estimate" | "message" | "user">,
+  options: DashboardRecentWindowOptions & DashboardListOptions
+) {
+  const [summary, delayedJobs, overdueTasks, jobsByStatus, workload] = await Promise.all([
+    getManagerDashboardSummary(prismaClient, {
+      recentWindowDays: options.recentWindowDays,
+      now: options.now,
+    }),
+    getDelayedJobs(prismaClient, options),
+    getOverdueTasks(prismaClient, options),
+    getJobsByStatusSummary(prismaClient),
+    getWorkloadSummary(prismaClient, {
+      now: options.now,
+    }),
+  ]);
+
+  return buildDailySummary({
+    summary,
+    delayedJobs,
+    overdueTasks,
+    jobsByStatus,
+    workload,
+  });
+}
+
+export function serializeStoredDailyManagerSummary(summary: {
+  id: string;
+  headline: string;
+  highlights: Prisma.JsonValue;
+  recommendedActions: Prisma.JsonValue;
+  generatedAt: Date;
+  createdAt: Date;
+}): StoredDailyManagerSummary {
+  return {
+    id: summary.id,
+    headline: summary.headline,
+    highlights: Array.isArray(summary.highlights) ? summary.highlights.map(String) : [],
+    recommendedActions: Array.isArray(summary.recommendedActions)
+      ? summary.recommendedActions.map(String)
+      : [],
+    generatedAt: summary.generatedAt.toISOString(),
+    createdAt: summary.createdAt.toISOString(),
+  };
+}
+
+export function buildQueuedDailySummaryJobPayload(input: {
+  requestedById?: string | null;
+  source: "manual" | "scheduled";
+}) {
+  return {
+    requestedById: input.requestedById ?? null,
+    source: input.source,
+    requestedAt: new Date().toISOString(),
   };
 }

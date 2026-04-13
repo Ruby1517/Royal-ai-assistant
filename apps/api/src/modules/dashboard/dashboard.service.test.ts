@@ -32,9 +32,7 @@ describe("dashboard service helpers", () => {
       { now }
     );
 
-    expect(reasons).toEqual(
-      expect.arrayContaining(["eta_passed", "waiting_parts_stale"])
-    );
+    expect(reasons).toEqual(expect.arrayContaining(["eta_passed", "waiting_parts_stale"]));
   });
 
   it("keeps no-recent-activity risk scoped to explicit statuses", () => {

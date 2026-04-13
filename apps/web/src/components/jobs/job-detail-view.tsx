@@ -5,6 +5,7 @@ import { JobDamageReportSection } from "@/components/jobs/job-damage-report-sect
 import { JobEstimatesSection } from "@/components/jobs/job-estimates-section";
 import { JobMediaSection } from "@/components/jobs/job-media-section";
 import { JobMessagingSection } from "@/components/jobs/job-messaging-section";
+import { JobTasksSection } from "@/components/jobs/job-tasks-section";
 import { useAuth } from "@/components/shared/auth-provider";
 import {
   type JobDetail,
@@ -323,6 +324,8 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
           <JobDamageReportSection jobId={job.id} />
 
           <JobEstimatesSection jobId={job.id} />
+
+          <JobTasksSection jobId={job.id} />
 
           <JobMessagingSection
             customerEmail={job.customer.email}

@@ -120,6 +120,15 @@ export type DailySummary = {
   recommendedActions: string[];
 };
 
+export type StoredDailySummary = {
+  id: string;
+  headline: string;
+  highlights: string[];
+  recommendedActions: string[];
+  generatedAt: string;
+  createdAt: string;
+};
+
 export async function getManagerDashboardSummary(days = 7) {
   return apiFetch<ManagerDashboardSummary>(`/api/dashboard/manager?days=${days}`);
 }
@@ -152,4 +161,23 @@ export async function getWorkloadSummary() {
 
 export async function getDailySummary(days = 7) {
   return apiFetch<DailySummary>(`/api/dashboard/daily-summary?days=${days}&page=1&pageSize=5`);
+}
+
+export async function getLatestStoredDailySummary() {
+  return apiFetch<{ summary: StoredDailySummary | null }>("/api/dashboard/daily-summary/latest");
+}
+
+export async function triggerDailySummary() {
+  return apiFetch<{
+    queued: true;
+    latestQueueJob: {
+      id: string;
+      status: string;
+      failedReason: string | null;
+      createdAt: string;
+      processedAt: string | null;
+    };
+  }>("/api/dashboard/daily-summary/trigger", {
+    method: "POST",
+  });
 }

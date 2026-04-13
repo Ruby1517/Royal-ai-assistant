@@ -23,6 +23,14 @@ export const AI_INTAKE_SUMMARY_TRIGGER_ROLES: UserRole[] = [
 ];
 export const MESSAGE_SEND_ROLES: UserRole[] = ["owner", "manager", "front_desk", "estimator"];
 export const MANAGER_DASHBOARD_ROLES: UserRole[] = ["owner", "manager"];
+export const TASK_WRITE_ROLES: UserRole[] = ["owner", "manager", "front_desk", "estimator"];
+export const TASK_STATUS_UPDATE_ROLES: UserRole[] = [
+  "owner",
+  "manager",
+  "front_desk",
+  "estimator",
+  "technician",
+];
 
 export function canManageCustomerRecords(role?: UserRole | null) {
   return role ? CUSTOMER_WRITE_ROLES.includes(role) : false;
@@ -70,4 +78,12 @@ export function canSendMessages(role?: UserRole | null) {
 
 export function canViewManagerDashboard(role?: UserRole | null) {
   return role ? MANAGER_DASHBOARD_ROLES.includes(role) : false;
+}
+
+export function canManageTasks(role?: UserRole | null) {
+  return role ? TASK_WRITE_ROLES.includes(role) : false;
+}
+
+export function canUpdateTaskStatus(role?: UserRole | null) {
+  return role ? TASK_STATUS_UPDATE_ROLES.includes(role) : false;
 }

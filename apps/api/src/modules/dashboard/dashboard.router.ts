@@ -1,12 +1,21 @@
 import { Router } from "express";
+import { HttpError } from "../../common/errors/http-error";
 import { requireRoles } from "../../common/guards/authorize";
 import { asyncHandler } from "../../common/middleware/async-handler";
 import { requireAuth } from "../../common/middleware/auth.middleware";
 import { prisma } from "../../db/prisma";
-import { dashboardListQuerySchema, dashboardWindowQuerySchema } from "./dashboard.schemas";
+import { operationsQueue } from "../../services/queue/queues";
 import {
+  dashboardHistoryQuerySchema,
+  dashboardListQuerySchema,
+  dashboardWindowQuerySchema,
+} from "./dashboard.schemas";
+import {
+  DAILY_MANAGER_SUMMARY_JOB_NAME,
   MANAGER_DASHBOARD_ROLES,
   buildDailySummary,
+  buildOperationalDailySummary,
+  buildQueuedDailySummaryJobPayload,
   getDelayedJobs,
   getEstimatesSummary,
   getJobsByStatusSummary,
@@ -14,6 +23,7 @@ import {
   getMessagesSummary,
   getOverdueTasks,
   getWorkloadSummary,
+  serializeStoredDailyManagerSummary,
 } from "./dashboard.service";
 
 export const dashboardRouter = Router();
@@ -91,25 +101,98 @@ dashboardRouter.get(
   asyncHandler(async (request, response) => {
     const windowQuery = dashboardWindowQuerySchema.parse(request.query);
     const listQuery = dashboardListQuerySchema.parse(request.query);
+    const summary = await buildOperationalDailySummary(prisma, {
+      page: listQuery.page,
+      pageSize: listQuery.pageSize,
+      recentWindowDays: windowQuery.days,
+    });
 
-    const [summary, delayedJobs, overdueTasks, jobsByStatus, workload] = await Promise.all([
-      getManagerDashboardSummary(prisma, {
-        recentWindowDays: windowQuery.days,
-      }),
-      getDelayedJobs(prisma, listQuery),
-      getOverdueTasks(prisma, listQuery),
-      getJobsByStatusSummary(prisma),
-      getWorkloadSummary(prisma),
-    ]);
+    response.json(summary);
+  })
+);
 
-    response.json(
-      buildDailySummary({
-        summary,
-        delayedJobs,
-        overdueTasks,
-        jobsByStatus,
-        workload,
-      })
-    );
+dashboardRouter.get(
+  "/daily-summary/latest",
+  asyncHandler(async (_request, response) => {
+    const latest = await prisma.dailyManagerSummary.findFirst({
+      orderBy: [{ generatedAt: "desc" }],
+    });
+
+    response.json({
+      summary: latest ? serializeStoredDailyManagerSummary(latest) : null,
+    });
+  })
+);
+
+dashboardRouter.get(
+  "/daily-summary/history",
+  asyncHandler(async (request, response) => {
+    const query = dashboardHistoryQuerySchema.parse(request.query);
+    const summaries = await prisma.dailyManagerSummary.findMany({
+      orderBy: [{ generatedAt: "desc" }],
+      take: query.limit,
+    });
+
+    response.json({
+      summaries: summaries.map(serializeStoredDailyManagerSummary),
+    });
+  })
+);
+
+dashboardRouter.post(
+  "/daily-summary/trigger",
+  asyncHandler(async (request, response) => {
+    const actor = request.auth?.user;
+
+    if (!actor) {
+      throw new HttpError(401, "Authentication required.");
+    }
+
+    const jobRecord = await prisma.jobRecord.create({
+      data: {
+        queue: "operations",
+        jobName: DAILY_MANAGER_SUMMARY_JOB_NAME,
+        payload: buildQueuedDailySummaryJobPayload({
+          requestedById: actor.id,
+          source: "manual",
+        }),
+      },
+      select: {
+        id: true,
+        status: true,
+        failedReason: true,
+        createdAt: true,
+        processedAt: true,
+      },
+    });
+
+    try {
+      await operationsQueue.add(DAILY_MANAGER_SUMMARY_JOB_NAME, {
+        requestedById: actor.id,
+        source: "manual",
+        jobRecordId: jobRecord.id,
+      });
+    } catch (error) {
+      await prisma.jobRecord.update({
+        where: { id: jobRecord.id },
+        data: {
+          status: "failed",
+          failedReason: error instanceof Error ? error.message : "Failed to queue daily summary.",
+          processedAt: new Date(),
+        },
+      });
+      throw error;
+    }
+
+    response.status(202).json({
+      queued: true,
+      latestQueueJob: {
+        id: jobRecord.id,
+        status: jobRecord.status,
+        failedReason: jobRecord.failedReason,
+        createdAt: jobRecord.createdAt.toISOString(),
+        processedAt: jobRecord.processedAt?.toISOString() ?? null,
+      },
+    });
   })
 );

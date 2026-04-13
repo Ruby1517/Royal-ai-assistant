@@ -22,6 +22,7 @@ const envSchema = z.object({
   TWILIO_AUTH_TOKEN: z.string().default(""),
   TWILIO_SMS_FROM: z.string().default(""),
   API_BASE_URL: z.string().default(""),
+  DAILY_MANAGER_SUMMARY_CRON: z.string().default("0 7 * * *"),
   SENDGRID_API_KEY: z.string().default(""),
   SENDGRID_EMAIL_FROM: z.string().default(""),
   OPENAI_API_KEY: z.string().default(""),
